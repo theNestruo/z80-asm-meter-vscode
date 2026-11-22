@@ -45,7 +45,7 @@ export class MeterableCollection extends AggregatedMeterable {
 	/**
 	 * Adds a meterable to the aggregation
 	 * @param meterable The Meterable to aggregate
-	 * @return true if the meterable was aggregated; false otherwise
+	 * @returns true if the meterable was aggregated; false otherwise
 	 */
 	add(meterable?: Meterable): boolean {
 
@@ -164,7 +164,7 @@ export class RepeatedMeterable extends AggregatedMeterable {
 	 * Conditionaly builds an instance of a repetition of Meterables
 	 * @param meterable The repeated meterable instance
 	 * @param repetitions The number of times the meterable instance is repeated
-	 * @return The repeated meterable instance, or a repetition of that Meterable,
+	 * @returns The repeated meterable instance, or a repetition of that Meterable,
 	 * depending on the value of repetitions
 	 */
 	static of(meterable: Meterable, repetitions: number): Meterable {

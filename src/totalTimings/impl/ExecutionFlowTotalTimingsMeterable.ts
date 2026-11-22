@@ -24,7 +24,7 @@ export class ExecutionFlowTotalTimingsMeterable extends AbstractTotalTimingMeter
 	/**
 	 * Checks if "execution flow timing" decorator can apply to the meterable
 	 * @param meterable The meterable instance to be decorated
-	 * @return true if the "execution flow timing" decorator can be applied
+	 * @returns true if the "execution flow timing" decorator can be applied
 	 */
 	private static canCalculate(meterable: Meterable): boolean {
 

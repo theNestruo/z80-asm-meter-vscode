@@ -6,7 +6,7 @@ import type { OptionalSingletonRef } from "../../../types/References";
 import { OptionalSingletonRefImpl } from "../../../types/References";
 import type { SourceCode } from "../../../types/SourceCode";
 import { extractMnemonicOf } from "../../../utils/AssemblyUtils";
-import { parteIntLenient } from "../../../utils/NumberUtils";
+import { parseIntLenient } from "../../../utils/NumberUtils";
 import { parseTimingsLenient } from "../../../utils/TimingUtils";
 import { mainParserForMacroParser } from "../../parsers";
 import { sourceCodeParser } from "../../SourceCodeParser";
@@ -104,7 +104,7 @@ class Macro extends MeterableCollection {
 			? parseTimingsLenient(source.msx, source.m1, source.ts, source.t)
 			: parseTimingsLenient(source.m1, source.msx, source.ts, source.t);
 		this.providedCpcTiming = parseTimingsLenient(source.cpc, source.ts, source.t);
-		this.providedSize = parteIntLenient(source.size);
+		this.providedSize = parseIntLenient(source.size);
 
 		const meterable = mainParserForMacroParser.instance.parse(sourceCodeParser.instance.linesToSourceCode(this.providedSourceCode));
 		this.add(meterable);

@@ -152,7 +152,7 @@ export class CachedStatusBarHandler extends StatusBarHandler {
 		const cacheKey = hashCode(lines.join("\n"));
 		const cachedContents = this.cache.get(cacheKey) as StatusBarItemContents | undefined;
 		if (cachedContents) {
-			// return cachedContents !== this.EMPTY ? cachedContents : undefined;
+			return cachedContents !== this.EMPTY ? cachedContents : undefined;
 		}
 
 		// Parses the source code and builds the status bar item contents

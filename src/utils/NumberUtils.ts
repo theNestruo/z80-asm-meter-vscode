@@ -79,7 +79,7 @@ export function parseNumericExpression(s: string, includeNegatives = true): numb
 	return undefined;
 }
 
-export function parteIntLenient(o: unknown): number | undefined {
+export function parseIntLenient(o: unknown): number | undefined {
 
 	if (typeof o === "number") {
 		return isNaN(o) ? undefined : o;

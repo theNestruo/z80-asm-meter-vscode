@@ -31,7 +31,7 @@ export class AtExitTotalTimingsMeterable extends AbstractTotalTimingMeterable im
 	/**
 	 * Checks if "timing at exit" decorator can apply to the meterable
 	 * @param meterables The flattened meterables of the meterable instance to be decorated
-	 * @return true if the "timing at exit" decorator can be applied
+	 * @returns true if the "timing at exit" decorator can be applied
 	 */
 	private static canCalculate(meterables: Meterable[]): boolean {
 

@@ -402,24 +402,6 @@ export class Z80Instruction implements Meterable {
 	}
 
 	/**
-	 * @param candidateInstruction the cleaned-up line to match against the instruction
-	 * @returns number between 0 and 1 with the score of the match,
-	 * where 0 means the line is not this instruction,
-	 * 1 means the line is this instruction,
-	 * and intermediate values mean the line may be this instruction
-	 * @deprecated for performance reasons, use matchOperands() instead
-	 */
-	match(candidateInstruction: string): number {
-
-		// Compares mnemonic
-		if (extractMnemonicOf(candidateInstruction) !== this.mnemonic) {
-			return 0;
-		}
-
-		return this.matchOperands(extractOperandsOf(candidateInstruction));
-	}
-
-	/**
 	 * @param candidateOperands the operands of the cleaned-up line to match against the instruction
 	 * @returns number between 0 and 1 with the score of the match,
 	 * where 0 means the line is not this instruction,
