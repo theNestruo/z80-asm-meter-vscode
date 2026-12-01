@@ -35,14 +35,11 @@ jobs:
 
       - name: Test
         run: npm test --if-present
-        # Note: If tests require a display, use: xvfb-run -a npm test
 
-  package:
+  package-pre-release:
     needs: build
-    if: needs.build.result == 'success'
+    if: needs.build.result == 'success' && startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-prerelease')
     runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.get-version.outputs.current-version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,14 +53,7 @@ jobs:
         run: npm install --global @vscode/vsce
 
       - name: Package extension
-        run: |
-          if [[ "${{ github.ref }}" == refs/tags/*-prerelease ]]; then
-            echo "Packaging as pre-release..."
-            vsce package --pre-release
-          else
-            echo "Packaging as stable release..."
-            vsce package
-          fi
+        run: vsce package --pre-release
 
       - name: Read version
         id: get-version
@@ -76,9 +66,41 @@ jobs:
           path: "*.vsix"
           retention-days: 7
 
+  package:
+    needs: build
+    # Triggers on stable tags AND nightly builds (push to main)
+    if: needs.build.result == 'success' && (github.ref == 'refs/heads/main' || (startsWith(github.ref, 'refs/tags/') && !endsWith(github.ref, '-prerelease')))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install vsce
+        run: npm install --global @vscode/vsce
+
+      - name: Package extension
+        run: vsce package
+
+      - name: Read version
+        id: get-version
+        uses: martinbeentjes/npm-get-version-action@main
+
+      - name: Upload VSIX artifact
+        uses: actions/upload-artifact@v4
+        with:
+          # Uses specific name for nightly builds, generic name for stable releases
+          name: ${{ github.ref == 'refs/heads/main' && format('z80-asm-meter-{0}-nightly', steps.get-version.outputs.current-version) || 'vsix-package' }}
+          path: "*.vsix"
+          retention-days: 7
+
   publish-pre-release:
-    needs: package
-    if: needs.package.result == 'success' && startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-prerelease')
+    needs: package-pre-release
+    if: needs.package-pre-release.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -137,4 +159,3 @@ jobs:
           files: "*.vsix"
           fail_on_unmatched_files: true
           generate_release_notes: true
-
