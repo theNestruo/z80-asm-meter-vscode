@@ -91,22 +91,27 @@ jobs:
         with:
           name: vsix-package
 
+      # Resolve the glob to the exact filename
+      - name: Resolve VSIX path
+        id: vsix
+        run: echo "path=$(ls *.vsix)" >> $GITHUB_OUTPUT
+
       - name: Publish pre-release to Visual Studio Marketplace
-        run: npx @vscode/vsce publish --pre-release --packagePath *.vsix --oidc
+        run: npx @vscode/vsce publish --pre-release --packagePath ${{ steps.vsix.outputs.path }} --oidc
 
       - name: Publish pre-release to Open VSX Registry
         uses: HaaLeo/publish-vscode-extension@v2
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
           preRelease: true
-          packagePath: "*.vsix"
+          packagePath: ${{ steps.vsix.outputs.path }}
 
       - name: Draft GitHub pre-release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
           prerelease: true
-          files: "*.vsix"
+          files: ${{ steps.vsix.outputs.path }}
           fail_on_unmatched_files: true
           generate_release_notes: true
 
@@ -123,19 +128,24 @@ jobs:
         with:
           name: vsix-package
 
+      # Resolve the glob to the exact filename
+      - name: Resolve VSIX path
+        id: vsix
+        run: echo "path=$(ls *.vsix)" >> $GITHUB_OUTPUT
+
       - name: Publish to Visual Studio Marketplace
-        run: npx @vscode/vsce publish --packagePath *.vsix --oidc
+        run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc
 
       - name: Publish to Open VSX Registry
         uses: HaaLeo/publish-vscode-extension@v2
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
-          packagePath: "*.vsix"
+          packagePath: ${{ steps.vsix.outputs.path }}
 
       - name: Draft GitHub release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: "*.vsix"
+          files: ${{ steps.vsix.outputs.path }}
           fail_on_unmatched_files: true
           generate_release_notes: true
