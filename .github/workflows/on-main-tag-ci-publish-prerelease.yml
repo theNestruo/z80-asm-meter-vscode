@@ -23,8 +23,8 @@ jobs:
 
     - run: npm ci
 
-    - name: Publish to Visual Studio Marketplace
-      run: npx @vscode/vsce publish --pre-release --oidc
+    # Publish to Visual Studio Marketplace
+    - run: npx @vscode/vsce publish --pre-release --oidc
 
     - name: Publish to Open VSX Registry
       uses: HaaLeo/publish-vscode-extension@v2
