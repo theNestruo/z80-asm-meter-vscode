@@ -8,8 +8,8 @@ on:
     tags: ['**']
 
 env:
-  IS_NIGHTLY_BUILD: ${{ github.ref == 'refs/main' || github.ref == 'refs/release' }}
   IS_PRERELEASE: ${{ endsWith(github.ref, '-prerelease') }}
+  IS_PUBLISHABLE: ${{ startsWith(github.ref, 'refs/tags/') }}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -43,11 +43,11 @@ jobs:
         run: npm test --if-present
 
       - name: Package as pre-release
-        if: ${{ env.IS_NIGHTLY_BUILD != 'true' && env.IS_PRERELEASE == 'true' }}
+        if: ${{ env.IS_PRERELEASE == 'true' }}
         run: npx @vscode/vsce package --pre-release
 
       - name: Package
-        if: ${{ env.IS_NIGHTLY_BUILD == 'true' || env.IS_PRERELEASE != 'true' }}
+        if: ${{ env.IS_PRERELEASE != 'true' }}
         run: npx @vscode/vsce package
 
       - name: Read version
@@ -55,7 +55,7 @@ jobs:
         uses: martinbeentjes/npm-get-version-action@main
 
       - name: Upload nightly build
-        if: ${{ env.IS_NIGHTLY_BUILD == 'true' }}
+        if: ${{ env.IS_PUBLISHABLE != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ format('z80-asm-meter-{0}-nightly', steps.get-version.outputs.current-version) }}
@@ -63,7 +63,7 @@ jobs:
           retention-days: 7
 
       - name: Upload pre-release artifact
-        if: ${{ env.IS_NIGHTLY_BUILD != 'true' && env.IS_PRERELEASE == 'true' }}
+        if: ${{ env.IS_PUBLISHABLE == 'true' && env.IS_PRERELEASE == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ format('z80-asm-meter-{0}', steps.get-version.outputs.current-version) }}
@@ -71,7 +71,7 @@ jobs:
           retention-days: 7
 
       - name: Upload artifact
-        if: ${{ env.IS_NIGHTLY_BUILD != 'true' && env.IS_PRERELEASE != 'true' }}
+        if: ${{ env.IS_PUBLISHABLE == 'true' && env.IS_PRERELEASE != 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ format('z80-asm-meter-{0}', steps.get-version.outputs.current-version) }}
@@ -80,7 +80,7 @@ jobs:
 
   publish:
     needs: build
-    if: env.IS_NIGHTLY_BUILD != 'true'
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
