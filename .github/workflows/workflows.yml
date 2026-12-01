@@ -1,0 +1,120 @@
+name: CI and publish
+
+on:
+  pull_request:
+    branches: [main, release]
+  push:
+    branches: [main]
+    tags: ['**']
+
+env:
+  IS_PRERELEASE: ${{ endsWith(github.ref, '-prerelease') }}
+  IS_PUBLISHABLE: ${{ startsWith(github.ref, 'refs/tags/') }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get-version.outputs.current-version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Build
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --if-present
+
+      - name: Test
+        run: npm test --if-present
+
+      - name: Package as pre-release
+        if: ${{ env.IS_PRERELEASE == 'true' }}
+        run: npx @vscode/vsce package --pre-release
+
+      - name: Package
+        if: ${{ env.IS_PRERELEASE != 'true' }}
+        run: npx @vscode/vsce package
+
+      - name: Read version
+        id: get-version
+        uses: martinbeentjes/npm-get-version-action@main
+
+      - name: Upload nightly build
+        if: ${{ env.IS_PUBLISHABLE != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ format('z80-asm-meter-{0}-nightly', steps.get-version.outputs.current-version) }}
+          path: "*.vsix"
+          retention-days: 7
+
+      - name: Upload pre-release artifact
+        if: ${{ env.IS_PUBLISHABLE == 'true' && env.IS_PRERELEASE == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ format('z80-asm-meter-{0}', steps.get-version.outputs.current-version) }}
+          path: "*.vsix"
+          retention-days: 7
+
+      - name: Upload artifact
+        if: ${{ env.IS_PUBLISHABLE == 'true' && env.IS_PRERELEASE != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ format('z80-asm-meter-{0}', steps.get-version.outputs.current-version) }}
+          path: "*.vsix"
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: z80-asm-meter-${{ needs.build.outputs.version }}
+
+      - name: Resolve VSIX path
+        id: vsix
+        run: echo "path=$(ls *.vsix)" >> $GITHUB_OUTPUT
+
+      - name: Publish pre-release to Visual Studio Marketplace
+        if: ${{ env.IS_PRERELEASE == 'true' }}
+        run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc --pre-release
+
+      - name: Publish to Visual Studio Marketplace
+        if: ${{ env.IS_PRERELEASE != 'true' }}
+        run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc
+
+      - name: Publish to Open VSX Registry
+        uses: HaaLeo/publish-vscode-extension@v2
+        with:
+          packagePath: ${{ steps.vsix.outputs.path }}
+          preRelease: ${{ env.IS_PRERELEASE }}
+          pat: ${{ secrets.OPEN_VSX_TOKEN }}
+
+      - name: Draft GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          fail_on_unmatched_files: true
+          files: ${{ steps.vsix.outputs.path }}
+          generate_release_notes: true
+          prerelease: ${{ env.IS_PRERELEASE }}
