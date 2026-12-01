@@ -7,6 +7,10 @@ on:
     branches: [main]
     tags: ['**']
 
+# Pushed up to workflow level to be reused in `run` and `with` blocks
+env:
+  IS_PRERELEASE: ${{ endsWith(github.ref, '-prerelease') }}
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -41,6 +45,7 @@ jobs:
       - name: Install vsce
         run: npm install --global @vscode/vsce
 
+      # Must still use `github` context here because `env` is not allowed in `if:`
       - name: Package as pre-release
         if: startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-prerelease')
         run: vsce package --pre-release
@@ -53,34 +58,17 @@ jobs:
         id: get-version
         uses: martinbeentjes/npm-get-version-action@main
 
-      - name: Upload package
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+      - name: Upload Artifact
+        if: startsWith(github.ref, 'refs/tags/') || github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: vsix-package
+          name: ${{ github.ref == 'refs/heads/main' && format('z80-asm-meter-{0}-nightly', steps.get-version.outputs.current-version) || format('z80-asm-meter-{0}', steps.get-version.outputs.current-version) }}
           path: "*.vsix"
           retention-days: 7
 
-  upload-nightly:
+  publish:
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download package
-        uses: actions/download-artifact@v4
-        with:
-          name: vsix-package
-
-      - name: Upload nightly build
-        uses: actions/upload-artifact@v4
-        with:
-          name: z80-asm-meter-${{ needs.build.outputs.version }}-nightly
-          path: "*.vsix"
-          retention-days: 7
-
-  publish-pre-release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-prerelease')
+    if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -89,63 +77,35 @@ jobs:
       - name: Download package
         uses: actions/download-artifact@v4
         with:
-          name: vsix-package
+          name: z80-asm-meter-${{ needs.build.outputs.version }}
 
-      # Resolve the glob to the exact filename
-      - name: Resolve VSIX path
-        id: vsix
-        run: echo "path=$(ls *.vsix)" >> $GITHUB_OUTPUT
-
-      - name: Publish pre-release to Visual Studio Marketplace
-        run: npx @vscode/vsce publish --pre-release --packagePath ${{ steps.vsix.outputs.path }} --oidc
-
-      - name: Publish pre-release to Open VSX Registry
-        uses: HaaLeo/publish-vscode-extension@v2
-        with:
-          pat: ${{ secrets.OPEN_VSX_TOKEN }}
-          preRelease: true
-          packagePath: ${{ steps.vsix.outputs.path }}
-
-      - name: Draft GitHub pre-release
-        uses: softprops/action-gh-release@v2
-        with:
-          draft: true
-          prerelease: true
-          files: ${{ steps.vsix.outputs.path }}
-          fail_on_unmatched_files: true
-          generate_release_notes: true
-
-  publish-release:
-    needs: build
-    if: startsWith(github.ref, 'refs/tags/') && !endsWith(github.ref, '-prerelease')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      id-token: write
-    steps:
-      - name: Download package
-        uses: actions/download-artifact@v4
-        with:
-          name: vsix-package
-
-      # Resolve the glob to the exact filename
       - name: Resolve VSIX path
         id: vsix
         run: echo "path=$(ls *.vsix)" >> $GITHUB_OUTPUT
 
       - name: Publish to Visual Studio Marketplace
-        run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc
+        # Reusing workflow-level env in bash
+        run: |
+          if [ "$IS_PRERELEASE" = "true" ]; then
+            npx @vscode/vsce publish --pre-release --packagePath ${{ steps.vsix.outputs.path }} --oidc
+          else
+            npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc
+          fi
 
       - name: Publish to Open VSX Registry
         uses: HaaLeo/publish-vscode-extension@v2
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
+          # Reusing workflow-level env in action input
+          preRelease: ${{ env.IS_PRERELEASE }}
           packagePath: ${{ steps.vsix.outputs.path }}
 
       - name: Draft GitHub release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          # Reusing workflow-level env in action input
+          prerelease: ${{ env.IS_PRERELEASE }}
           files: ${{ steps.vsix.outputs.path }}
           fail_on_unmatched_files: true
           generate_release_notes: true
