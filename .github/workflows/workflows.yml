@@ -47,11 +47,11 @@ jobs:
 
       # Must still use `github` context here because `env` is not allowed in `if:`
       - name: Package as pre-release
-        if: startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, '-prerelease')
+        if: ${{ env.IS_PRERELEASE == 'true' }}
         run: vsce package --pre-release
 
       - name: Package as default
-        if: ${{ !startsWith(github.ref, 'refs/tags/') || !endsWith(github.ref, '-prerelease') }}
+        if: ${{ env.IS_PRERELEASE != 'true' }}
         run: vsce package
 
       - name: Read version
