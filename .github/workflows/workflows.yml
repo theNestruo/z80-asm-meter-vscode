@@ -7,6 +7,10 @@ on:
     branches: [main]
     tags: ['**']
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -32,7 +36,14 @@ jobs:
         run: npm install --global @vscode/vsce
 
       - name: Package extension
-        run: vsce package
+        run: |
+          if [[ "${{ github.ref }}" == refs/tags/*-prerelease ]]; then
+            echo "Packaging as pre-release..."
+            vsce package --pre-release
+          else
+            echo "Packaging as stable release..."
+            vsce package
+          fi
 
       - name: Read version
         id: get-version
@@ -51,7 +62,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write
+      id-token: write # Required for vsce --oidc
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -71,13 +82,12 @@ jobs:
 
       - name: Publish to Open VSX Registry
         uses: HaaLeo/publish-vscode-extension@v2
-        id: publishToOpenVSX
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
           preRelease: true
-          vsixPath: ${{ github.workspace }}/*.vsix
+          packagePath: "*.vsix"
 
-      - name: Draft a GitHub Pre-release
+      - name: Draft GitHub Pre-release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
@@ -92,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write
+      id-token: write # Required for vsce --oidc
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -112,12 +122,11 @@ jobs:
 
       - name: Publish to Open VSX Registry
         uses: HaaLeo/publish-vscode-extension@v2
-        id: publishToOpenVSX
         with:
           pat: ${{ secrets.OPEN_VSX_TOKEN }}
-          vsixPath: ${{ github.workspace }}/*.vsix
+          packagePath: "*.vsix"
 
-      - name: Draft a GitHub Release
+      - name: Draft GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           draft: true
