@@ -68,13 +68,11 @@ jobs:
 
       - name: Publish to Visual Studio Marketplace (pre-release)
         if: ${{ env.IS_TO_PUBLISH == 'true' && env.IS_PRERELEASE == 'true' }}
-        run: echo "DUMMY Publish to Visual Studio Marketplace (pre-release) DUMMY"
-        # run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc --pre-release
+        run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc --pre-release
 
       - name: Publish to Visual Studio Marketplace
         if: ${{ env.IS_TO_PUBLISH == 'true' && env.IS_PRERELEASE != 'true' }}
-        run: echo "DUMMY Publish to Visual Studio Marketplace DUMMY"
-        # run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc
+        run: npx @vscode/vsce publish --packagePath ${{ steps.vsix.outputs.path }} --oidc
 
       - name: Publish to Open VSX Registry
         if: ${{ env.IS_TO_PUBLISH == 'true' }}
