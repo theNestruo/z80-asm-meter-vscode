@@ -61,6 +61,7 @@ jobs:
           retention-days: 7
 
       - name: Resolve VSIX path
+        if: ${{ env.IS_TO_PUBLISH == 'true' }}
         id: vsix
         run: echo "path=$(ls *.vsix)" >> $GITHUB_OUTPUT
 
