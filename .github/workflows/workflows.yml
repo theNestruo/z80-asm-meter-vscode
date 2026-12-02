@@ -49,6 +49,7 @@ jobs:
         run: npx @vscode/vsce package
 
       - name: Read version
+        if: ${{ env.IS_TO_PUBLISH != 'true' }}
         id: get-version
         uses: martinbeentjes/npm-get-version-action@main
 
