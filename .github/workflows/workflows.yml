@@ -55,7 +55,7 @@ jobs:
 
       - name: Upload nightly build
         if: ${{ env.IS_TO_PUBLISH != 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ format('z80-asm-meter-{0}-nightly', steps.get-version.outputs.current-version) }}
           path: "*.vsix"
