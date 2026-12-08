@@ -27,9 +27,13 @@ updates:
   cooldown:
     default-days: 7
 
+# Check for updates to GitHub Actions every week, with a cooldown period of 7 days
 - package-ecosystem: "github-actions"
   directory: "/"
-  # Check for updates to GitHub Actions every week, with a cooldown period of 7 days
+  groups:
+    all-actions:
+      patterns:
+        - "*"
   schedule:
     interval: "weekly"
   cooldown:
