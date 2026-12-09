@@ -23,10 +23,10 @@ jobs:
       id-token: write
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: 'npm'
@@ -55,7 +55,7 @@ jobs:
 
       - name: Upload nightly build
         if: ${{ env.IS_TO_PUBLISH != 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ format('z80-asm-meter-{0}-nightly', steps.get-version.outputs.current-version) }}
           path: "*.vsix"
@@ -84,7 +84,7 @@ jobs:
 
       - name: Draft GitHub release
         if: ${{ env.IS_TO_PUBLISH == 'true' }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           draft: true
           fail_on_unmatched_files: true
