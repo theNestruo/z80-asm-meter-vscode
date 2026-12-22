@@ -29,7 +29,7 @@
 		"ZX Spectrum",
 		"ZX Spectrum Next"
 	],
-	"license": "LGPL-3.0",
+	"license": "SEE LICENSE IN LICENSE.md",
 	"pricing": "Free",
 	"homepage": "https://github.com/theNestruo/z80-asm-meter-vscode",
 	"bugs": {
